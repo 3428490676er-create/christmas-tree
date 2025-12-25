@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Untitled</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Merry Christmas 🎄</title>
+
+  <style>
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at top, #061a33, #000);
+      font-family: "Segoe UI", sans-serif;
+    }
+
+    canvas {
+      display: block
+    }
+
+    /* 祝福文字 */
+    #title {
+      position: absolute;
+      top: 40px;
+      width: 100%;
+      text-align: center;
+      font-size: 32px;
+      color: #aee7ff;
+      letter-spacing: 2px;
+      text-shadow: 0 0 20px #4fc3ff;
+      z-index: 10;
+    }
+
+    /* 音乐提示 */
+    #musicTip {
+      position: absolute;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 10px 18px;
+      background: rgba(0, 0, 0, 0.5);
+      color: #fff;
+      border-radius: 20px;
+      font-size: 14px;
+      z-index: 10;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="title">🎄 Merry Christmas 🎄</div>
+  <div id="musicTip">🎵 点击开启圣诞音乐</div>
+
+  <canvas id="c"></canvas>
+
+  <!-- 圣诞音乐（可替换） -->
+  <audio id="music" loop>
+    <source src="https://cdn.pixabay.com/audio/2022/12/08/audio_7c7f3c5f41.mp3" type="audio/mpeg">
+  </audio>
+
+  <script>
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+    const music = document.getElementById("music");
+    const tip = document.getElementById("musicTip");
+
+    function resize() {
+      canvas.width = innerWidth;
+      canvas.height = innerHeight;
+    }
+    resize();
+    addEventListener("resize", resize);
+    /* ========== 音乐解锁 ========== */
+    let musicStarted = false;
+    document.body.addEventListener("click", () => {
+      if (!musicStarted) {
+        music.play();
+        musicStarted = true;
+        tip.innerText = "🎶 音乐播放中";
+        setTimeout(() => tip.style.display = "none", 2000);
+      }
+    }, {
+      once: true
+    });
+    /* ========== 3D 参数 ========== */
+    let rotY = 0,
+      targetRot = 0,
+      startX = 0;
+    canvas.addEventListener("touchstart", e => startX = e.touches[0].clientX);
+    canvas.addEventListener("touchmove", e => {
+      const dx = e.touches[0].clientX - startX;
+      targetRot += dx * 0.002;
+      startX = e.touches[0].clientX;
+    });
+    /* ========== 场景参数 ========== */
+    const cx = canvas.width / 2;
+    const baseY = canvas.height * 0.78;
+    const treeH = canvas.height * 0.55;
+    const leaves = [],
+      lights = [],
+      snow = [];
+    /* 投影 */
+    function project(x, y, z) {
+      const s = 400 / (400 + z);
+      return {
+        x: cx + x * s,
+        y: y * s,
+        s
+      };
+    }
+    class P {
+      constructor(x, y, z, c, r) {
+        this.x = x;
+        this.y = y;
+        this.z = z;
+        this.c = c;
+        this.r = r;
+        this.a = Math.random() * 6;
+      }
+      update() {
+        this.a += 0.02;
+        this.y += Math.sin(this.a) * 0.1;
+      }
+      draw() {
+        const x = this.x * Math.cos(rotY) - this.z * Math.sin(rotY);
+        const z = this.x * Math.sin(rotY) + this.z * Math.cos(rotY);
+        const p = project(x, this.y, z);
+        ctx.beginPath();
+        ctx.fillStyle = this.c;
+        ctx.arc(p.x, p.y, this.r * p.s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    /* 创建树 */
+    function createTree() {
+      for (let h = 0; h < treeH; h += 8) {
+        const r = (1 - h / treeH) * treeH * 0.25;
+        for (let i = 0; i < r * 0.8; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const rr = Math.random() * r;
+          leaves.push(new P(
+            Math.cos(a) * rr,
+            baseY - h,
+            Math.sin(a) * rr,
+            "rgba(120,210,255,0.9)",
+            2
+          ));
+        }
+      }
+      const cs = ["#ff6666", "#ffd700", "#66ffcc", "#66aaff"];
+      for (let i = 0; i < 40; i++) {
+        const p = leaves[Math.random() * leaves.length | 0];
+        lights.push(new P(p.x, p.y, p.z, cs[i % 4], 3));
+      }
+    }
+    createTree();
+    /* 雪花 */
+    for (let i = 0; i < 90; i++) {
+      snow.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 2 + 1,
+        s: Math.random() * 0.6 + 0.3
+      });
+    }
+    /* 五角星 */
+    let starT = 0;
+
+    function drawStar() {
+      starT += 0.05;
+      const R = 14 + Math.sin(starT) * 3;
+      const x = cx,
+        y = baseY - treeH - 30;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        ctx.lineTo(
+          Math.cos((18 + i * 72) * Math.PI / 180) * R,
+          -Math.sin((18 + i * 72) * Math.PI / 180) * R
+        );
+        ctx.lineTo(
+          Math.cos((54 + i * 72) * Math.PI / 180) * R / 2,
+          -Math.sin((54 + i * 72) * Math.PI / 180) * R / 2
+        );
+      }
+      ctx.closePath();
+      ctx.fillStyle = "rgba(255,220,120,0.95)";
+      ctx.shadowBlur = 25;
+      ctx.shadowColor = "#ffd700";
+      ctx.fill();
+      ctx.restore();
+    }
+    /* 树干 */
+    function drawTrunk() {
+      ctx.fillStyle = "#5a3a26";
+      ctx.fillRect(cx - 10, baseY + 10, 20, 35);
+    }
+    /* 雪 */
+    function drawSnow() {
+      ctx.fillStyle = "rgba(255,255,255,0.8)";
+      snow.forEach(s => {
+        s.y += s.s;
+        if (s.y > canvas.height) {
+          s.y = 0;
+          s.x = Math.random() * canvas.width
+        }
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      rotY += (targetRot - rotY) * 0.05;
+      drawSnow();
+      leaves.forEach(p => {
+        p.update();
+        p.draw();
+      });
+      lights.forEach(p => p.draw());
+      drawTrunk();
+      drawStar();
+      requestAnimationFrame(animate);
+    }
+    animate();
+  </script>
+</body>
+
+</html>
+    
+  </body>
+  
+</html>
